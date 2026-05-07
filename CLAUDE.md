@@ -6,8 +6,8 @@ Monorepo gồm 2 service độc lập: FastAPI backend và Next.js frontend.
 
 ```
 expense-tracker/
-├── backend/    # FastAPI + SQLAlchemy + PostgreSQL
-└── frontend/   # Next.js 14 App Router + Tailwind
+├── backend/    # FastAPI + SQLAlchemy + PostgreSQL (Neon)
+└── frontend/   # Next.js 16 App Router + Tailwind
 ```
 
 ## Backend (`backend/`)
@@ -23,7 +23,7 @@ expense-tracker/
 | `app/database.py` | SQLAlchemy engine + session + Base |
 | `app/models.py` | ORM models: Category, Transaction |
 | `app/schemas.py` | Pydantic schemas cho request/response |
-| `app/routers/categories.py` | GET /api/categories (trả cây cha-con) |
+| `app/routers/categories.py` | GET /api/categories (trả cây cha-con qua SQLAlchemy relationship) |
 | `app/routers/transactions.py` | CRUD /api/transactions |
 | `app/routers/reports.py` | GET /api/reports/summary|daily|by-category |
 | `seed.py` | Seed danh mục mặc định vào DB |
@@ -34,10 +34,16 @@ expense-tracker/
 - `Category.parent_id = None` → danh mục lớn; có `parent_id` → danh mục con
 - `TransactionType` là enum: `INCOME` hoặc `EXPENSE`
 - Thêm router mới: tạo file trong `app/routers/`, import vào `main.py`
+- Danh mục con được load tự động qua SQLAlchemy `children` relationship — **không dùng build_tree thủ công** (gây duplicate)
 
 ### Thêm danh mục mới
 
-Sửa `seed.py` → thêm vào `INCOME_CATEGORIES` hoặc `EXPENSE_CATEGORIES` → chạy lại `python seed.py` (chỉ seed nếu DB rỗng — cần xóa dữ liệu cũ trước nếu muốn re-seed)
+Sửa `seed.py` → thêm vào `INCOME_CATEGORIES` hoặc `EXPENSE_CATEGORIES` → xóa dữ liệu cũ rồi chạy lại `python seed.py`
+
+Xóa dữ liệu cũ:
+```bash
+python -c "from app.database import SessionLocal; from app.models import Category, Transaction; db = SessionLocal(); db.query(Transaction).delete(); db.query(Category).delete(); db.commit(); db.close(); print('Done')"
+```
 
 ## Frontend (`frontend/`)
 
@@ -50,7 +56,7 @@ Sửa `seed.py` → thêm vào `INCOME_CATEGORIES` hoặc `EXPENSE_CATEGORIES` �
 |---|---|
 | `lib/api.ts` | Tất cả HTTP calls đến FastAPI, type definitions |
 | `lib/utils.ts` | `formatVND`, `formatDate`, `currentMonth` |
-| `components/TransactionForm.tsx` | Form 3 bước: ngày → loại/danh mục → số tiền |
+| `components/TransactionForm.tsx` | Form nhập giao dịch: ngày → loại/danh mục → số tiền |
 | `components/TransactionList.tsx` | Danh sách giao dịch + nút xóa |
 | `components/SummaryCards.tsx` | 3 card: tổng thu / tổng chi / số dư |
 | `components/ReportChart.tsx` | BarChart (theo ngày) + PieChart (theo danh mục) |
@@ -69,3 +75,13 @@ Sửa `seed.py` → thêm vào `INCOME_CATEGORIES` hoặc `EXPENSE_CATEGORIES` �
 | Var | Mô tả |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | URL của FastAPI backend (mặc định: http://localhost:8000) |
+
+## Deploy (Railway)
+
+| Service | Project | URL |
+|---|---|---|
+| Backend | industrious-vibrancy | https://industrious-vibrancy-production.up.railway.app |
+| Frontend | rare-passion | _(lấy từ Railway dashboard)_ |
+
+- Database: Neon PostgreSQL (URL trong backend env var `DATABASE_URL`)
+- Frontend env var `NEXT_PUBLIC_API_URL` trỏ đến backend URL

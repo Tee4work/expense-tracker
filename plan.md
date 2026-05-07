@@ -6,16 +6,16 @@ Người dùng hiện đang dùng Google Form để ghi nhận thu/chi (chọn n
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14 (App Router) + Tailwind CSS + shadcn/ui
-- **Backend**: FastAPI (Python) + SQLAlchemy + Alembic
-- **Database**: PostgreSQL (Railway managed)
+- **Frontend**: Next.js 16 (App Router) + Tailwind CSS
+- **Backend**: FastAPI (Python) + SQLAlchemy
+- **Database**: PostgreSQL (Neon managed)
 - **Deploy**: Railway (2 services từ 1 monorepo)
 
 ## Cấu trúc monorepo
 
 ```
 expense-tracker/
-├── frontend/                     # Next.js
+├── frontend/
 │   ├── app/
 │   │   ├── layout.tsx
 │   │   ├── page.tsx              # Dashboard
@@ -24,21 +24,21 @@ expense-tracker/
 │   ├── components/
 │   │   ├── TransactionForm.tsx
 │   │   ├── TransactionList.tsx
+│   │   ├── SummaryCards.tsx
 │   │   └── ReportChart.tsx
-│   ├── lib/api.ts                # fetch wrapper gọi FastAPI
+│   ├── lib/api.ts
 │   └── package.json
-├── backend/                      # FastAPI
+├── backend/
 │   ├── app/
 │   │   ├── main.py
-│   │   ├── models.py             # SQLAlchemy models
-│   │   ├── schemas.py            # Pydantic schemas
-│   │   ├── database.py           # DB session
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── database.py
 │   │   └── routers/
 │   │       ├── transactions.py
 │   │       ├── categories.py
 │   │       └── reports.py
-│   ├── alembic/                  # migrations
-│   ├── seed.py                   # seed danh mục
+│   ├── seed.py
 │   └── requirements.txt
 ├── README.md
 ├── CLAUDE.md
@@ -52,37 +52,11 @@ Category(id, name, type, parent_id)   # parent_id=None → danh mục lớn
 Transaction(id, amount, type, note, date, category_id, created_at)
 ```
 
-## Danh mục THU
-
-- Tiền lương chính
-- Lương parttime
-- Đi vay / mượn
-- Người thân cho
-- Khác (thu)
-
-## Danh mục CHI (có danh mục con)
-
-| Danh mục lớn | Danh mục con |
-|---|---|
-| Nhà ở | Tiền thuê nhà, Điện/Nước, Internet/TV, Sửa chữa/nội thất |
-| Ăn uống | Cơm nhà, Ăn ngoài, Cà phê/Trà sữa, Đồ ăn vặt |
-| Đi lại | Xăng xe, Grab/Taxi, Gửi xe, Sửa xe |
-| Mua sắm | Quần áo/Giày dép, Đồ dùng cá nhân, Điện tử/Công nghệ, Đồ gia dụng |
-| Giải trí | Phim/Concert, Du lịch, Game/App, Sách/Báo |
-| Giáo dục | Học phí, Sách/Tài liệu, Khóa học online, Văn phòng phẩm |
-| Đầu tư | Chứng khoán, Quỹ/ETF, Tiết kiệm, Bất động sản |
-| Gia đình | Biếu bố mẹ, Đồ dùng gia đình, Tiệc/Lễ, Sinh hoạt phí |
-| Sức khỏe | Khám bệnh, Thuốc, Gym/Thể thao, Bảo hiểm |
-| Con cái | Học phí con, Đồ chơi, Quần áo con, Y tế con |
-| Mối quan hệ | Quà tặng, Đám tiệc, Từ thiện, Bạn bè |
-| Trả nợ | Trả nợ ngân hàng, Trả nợ người thân, Trả nợ khác |
-| Khác (chi) | — |
-
 ## API Routes (FastAPI)
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET | /api/categories | Lấy danh mục (có cây cha-con) |
+| GET | /api/categories | Lấy danh mục (cây cha-con qua SQLAlchemy relationship) |
 | GET | /api/transactions | List, filter ?month=YYYY-MM |
 | POST | /api/transactions | Tạo mới |
 | PUT | /api/transactions/{id} | Sửa |
@@ -100,16 +74,21 @@ Transaction(id, amount, type, note, date, category_id, created_at)
 
 ## Deploy Railway
 
-- Service 1: `backend/` → Python, start `uvicorn app.main:app`
-- Service 2: `frontend/` → Node.js, start `next start`
-- PostgreSQL: Railway managed, inject `DATABASE_URL` vào backend
+- Backend: `industrious-vibrancy` → https://industrious-vibrancy-production.up.railway.app
+- Frontend: `rare-passion` → URL lấy từ Railway dashboard
+- Database: Neon PostgreSQL, inject `DATABASE_URL` vào backend
 - Frontend dùng env var `NEXT_PUBLIC_API_URL` trỏ đến backend URL
 
-## Verification
+## Checklist
 
-- [ ] `cd backend && uvicorn app.main:app --reload` chạy OK
-- [ ] `cd frontend && npm run dev` → http://localhost:3000
-- [ ] Thêm giao dịch → hiện trong danh sách
-- [ ] Danh mục con load đúng theo loại CHI
-- [ ] Báo cáo hiển thị đúng số liệu
-- [ ] Deploy Railway: cả 2 URL public truy cập được
+- [x] Backend FastAPI chạy local OK
+- [x] Frontend Next.js chạy local OK
+- [x] Kết nối Neon PostgreSQL
+- [x] Seed danh mục thành công (65 categories)
+- [x] Thêm giao dịch → hiện trong danh sách
+- [x] Danh mục con load đúng theo loại CHI (fix bug duplicate do build_tree thủ công)
+- [x] Báo cáo hiển thị đúng số liệu
+- [x] Push code lên GitHub: https://github.com/Tee4work/expense-tracker
+- [x] Deploy backend lên Railway
+- [x] Deploy frontend lên Railway
+- [x] URL public truy cập được từ bất kỳ đâu

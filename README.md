@@ -2,14 +2,24 @@
 
 Web app full-stack ghi nhận thu/chi hàng ngày với phân loại danh mục chi tiết và báo cáo theo tháng.
 
+**Live URL**: https://expense-tracker-frontend.up.railway.app _(thay bằng URL Railway frontend của bạn)_
+
 ## Tech stack
 
 | Layer | Công nghệ |
 |---|---|
-| Frontend | Next.js 14 (App Router) + Tailwind CSS |
+| Frontend | Next.js 16 (App Router) + Tailwind CSS |
 | Backend | FastAPI (Python) |
-| Database | PostgreSQL |
+| Database | PostgreSQL (Neon) |
 | Deploy | Railway |
+
+---
+
+## Tính năng
+
+- **Dashboard**: tổng thu/chi/số dư tháng hiện tại + form nhập nhanh + 10 giao dịch gần nhất
+- **Giao dịch**: danh sách đầy đủ, lọc theo tháng, xóa giao dịch
+- **Báo cáo**: biểu đồ thu/chi theo ngày + pie chart chi tiêu theo danh mục
 
 ---
 
@@ -19,12 +29,12 @@ Web app full-stack ghi nhận thu/chi hàng ngày với phân loại danh mục 
 
 - Python 3.11+
 - Node.js 18+
-- PostgreSQL đang chạy local (hoặc dùng Docker)
+- PostgreSQL (local hoặc Neon free tier)
 
 ### 1. Clone repo
 
 ```bash
-git clone https://github.com/<your-username>/expense-tracker.git
+git clone https://github.com/Tee4work/expense-tracker.git
 cd expense-tracker
 ```
 
@@ -35,17 +45,17 @@ cd backend
 
 # Tạo virtual environment
 python -m venv venv
-source venv/bin/activate        # Mac/Linux
 venv\Scripts\activate           # Windows
+source venv/bin/activate        # Mac/Linux
 
 # Cài packages
 pip install -r requirements.txt
 
 # Tạo file .env
 cp .env.example .env
-# Sửa DATABASE_URL trong .env cho đúng với PostgreSQL local
+# Sửa DATABASE_URL trong .env
 
-# Chạy migration (tạo bảng)
+# Tạo bảng
 python -c "from app.database import Base, engine; Base.metadata.create_all(bind=engine)"
 
 # Seed danh mục
@@ -53,8 +63,8 @@ python seed.py
 
 # Khởi động server
 uvicorn app.main:app --reload
-# API chạy tại http://localhost:8000
-# Docs tại http://localhost:8000/docs
+# API: http://localhost:8000
+# Docs: http://localhost:8000/docs
 ```
 
 ### 3. Frontend
@@ -62,52 +72,33 @@ uvicorn app.main:app --reload
 ```bash
 cd frontend
 
-# Cài packages
 npm install
 
-# Tạo file .env.local
 cp .env.local.example .env.local
 # Mặc định trỏ đến http://localhost:8000
 
-# Khởi động
 npm run dev
-# App chạy tại http://localhost:3000
+# App: http://localhost:3000
 ```
 
 ---
 
 ## Deploy lên Railway
 
-### 1. Tạo project trên Railway
+### Backend
 
-1. Đăng nhập [railway.app](https://railway.app) bằng GitHub
-2. New Project → Deploy from GitHub repo → chọn repo này
+1. Railway → New Project → Deploy from GitHub → root directory: `backend`
+2. Thêm env var: `DATABASE_URL` (Neon connection string)
+3. Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+4. Sau deploy, chạy seed qua Railway terminal: `python seed.py`
 
-### 2. Thêm PostgreSQL
+### Frontend
 
-Trong Railway project: **New Service → Database → PostgreSQL**
-
-### 3. Deploy Backend
-
-- New Service → GitHub Repo → chọn repo, **Root Directory**: `backend`
-- **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Environment Variables**: thêm `DATABASE_URL` (copy từ PostgreSQL service)
-- Sau khi deploy, chạy seed: vào terminal của service → `python seed.py`
-
-### 4. Deploy Frontend
-
-- New Service → GitHub Repo → chọn repo, **Root Directory**: `frontend`
-- **Build Command**: `npm install && npm run build`
-- **Start Command**: `npm start`
-- **Environment Variables**: `NEXT_PUBLIC_API_URL` = URL của backend service (lấy từ Railway)
+1. Railway → New Service → GitHub → root directory: `frontend`
+2. Thêm env var: `NEXT_PUBLIC_API_URL` = URL public của backend
+3. Start command tự nhận từ `Procfile`
 
 ---
-
-## Tính năng
-
-- **Dashboard**: tổng thu/chi/số dư tháng hiện tại + form nhập nhanh + 10 giao dịch gần nhất
-- **Giao dịch**: danh sách đầy đủ, lọc theo tháng, xóa giao dịch
-- **Báo cáo**: biểu đồ thu/chi theo ngày + pie chart chi tiêu theo danh mục
 
 ## Danh mục THU
 
