@@ -101,11 +101,9 @@ export default function TransactionForm({ onSuccess }: Props) {
                 key={c.id}
                 onClick={() => {
                   setSelectedParent(c);
-                  // Nếu không có danh mục con → chọn luôn
+                  setSelectedCategory(null);
                   if (!isExpense || c.children.length === 0) {
                     setSelectedCategory(c);
-                  } else {
-                    setSelectedCategory(null);
                   }
                 }}
                 className={`px-3 py-1.5 rounded-full text-sm border transition-all ${
